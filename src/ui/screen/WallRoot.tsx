@@ -335,7 +335,7 @@ export function WallRoot(): JSX.Element {
           className="liquid-glass absolute right-12 top-12 rounded-full px-7 py-3"
         >
           <span className="font-mono-tabular text-[28px] font-semibold leading-none text-white">
-            {count} pieces
+            {count} artists
           </span>
         </section>
 
