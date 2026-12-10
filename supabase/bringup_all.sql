@@ -192,7 +192,7 @@ notify pgrst, 'reload schema';
 drop policy if exists contributions_select_anon on contributions;
 create policy contributions_select on contributions for select to anon, authenticated using (true);
 drop policy if exists contributions_insert_anon on contributions;
-create policy contributions_insert on contributions for insert to anon, authenticated with check (auth_uid = auth.uid());
+create policy contributions_insert on contributions for insert to anon, authenticated with check (auth_uid is null or auth_uid = auth.uid());
 drop policy if exists contributions_update_anon on contributions;
 create policy contributions_update on contributions for update to anon, authenticated using (true) with check (true);
 drop policy if exists wall_state_select_anon on wall_state;
