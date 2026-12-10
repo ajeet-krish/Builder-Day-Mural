@@ -1,5 +1,5 @@
 export const SELFIE_MAX_PX = 512;
-export const SELFIE_MAX_BYTES = 81920;
+export const SELFIE_MAX_BYTES = 307200;
 
 type Ctx2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -83,63 +83,100 @@ async function encode_selfie(
 ): Promise<Blob> {
   const probe = await encode_canvas(canvas, 'image/webp', 0.85);
   const webp_ok = probe !== null && probe.type === 'image/webp';
-  const type = webp_ok ? 'image/webp' : 'image/png';
-  const initial: Blob | null = webp_ok
-    ? probe
-    : await encode_canvas(canvas, 'image/png', 1);
-  if (initial !== null && initial.size <= SELFIE_MAX_BYTES) {
-    return initial;
+  const type = webp_ok ? 'image/webp' : 'image/jpeg';
+
+  let smallest: Blob | null = null;
+  const track = (blob: Blob | null): boolean => {
+    if (blob === null) return false;
+    if (smallest === null || blob.size < smallest.size) {
+      smallest = blob;
+    }
+    return blob.size <= SELFIE_MAX_BYTES;
+  };
+
+  if (webp_ok && track(probe)) {
+    return probe;
   }
 
-  if (webp_ok) {
-    for (const quality of [0.7, 0.55]) {
-      const blob = await encode_canvas(canvas, 'image/webp', quality);
-      if (blob !== null && blob.size <= SELFIE_MAX_BYTES) {
+  for (const quality of webp_ok ? [0.72, 0.58, 0.45] : [0.85, 0.72, 0.58, 0.45]) {
+    const blob = await encode_canvas(canvas, type, quality);
+    if (track(blob) && blob !== null) {
+      return blob;
+    }
+  }
+
+  for (const factor of [0.75, 0.5]) {
+    const scaled_width = Math.max(1, Math.round(width * factor));
+    const scaled_height = Math.max(1, Math.round(height * factor));
+    const scaled = create_canvas(scaled_width, scaled_height);
+    scaled.ctx.imageSmoothingEnabled = true;
+    scaled.ctx.imageSmoothingQuality = 'high';
+    if (!webp_ok) {
+      scaled.ctx.fillStyle = '#0D0D0D';
+      scaled.ctx.fillRect(0, 0, scaled_width, scaled_height);
+    }
+    scaled.ctx.drawImage(canvas, 0, 0, scaled_width, scaled_height);
+
+    for (const quality of [0.8, 0.65, 0.5]) {
+      const blob = await encode_canvas(scaled.canvas, type, quality);
+      if (track(blob) && blob !== null) {
         return blob;
       }
     }
   }
 
-  const scaled_width = Math.max(1, Math.round(width * 0.75));
-  const scaled_height = Math.max(1, Math.round(height * 0.75));
-  const scaled = create_canvas(scaled_width, scaled_height);
-  scaled.ctx.imageSmoothingEnabled = true;
-  scaled.ctx.imageSmoothingQuality = 'high';
-  scaled.ctx.drawImage(canvas, 0, 0, scaled_width, scaled_height);
-
-  for (const quality of [0.85, 0.7, 0.55]) {
-    const blob = await encode_canvas(scaled.canvas, type, quality);
-    if (blob !== null && blob.size <= SELFIE_MAX_BYTES) {
-      return blob;
-    }
+  if (smallest !== null) {
+    return smallest;
   }
 
   throw new Error('that photo is too detailed, try a simpler one');
 }
 
+async function load_image_fallback(file: File): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('that photo could not be read'));
+      img.src = url;
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export async function process_selfie(file: File): Promise<Blob> {
-  let bitmap: ImageBitmap;
+  let bitmap: ImageBitmap | null = null;
+  let fallback_img: HTMLImageElement | null = null;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
-    throw new Error('that photo could not be read');
+    fallback_img = await load_image_fallback(file);
   }
 
   try {
-    const longest = Math.max(bitmap.width, bitmap.height);
+    const source_width = bitmap ? bitmap.width : (fallback_img?.naturalWidth ?? 0);
+    const source_height = bitmap ? bitmap.height : (fallback_img?.naturalHeight ?? 0);
+    if (source_width <= 0 || source_height <= 0) {
+      throw new Error('that photo could not be read');
+    }
+
+    const longest = Math.max(source_width, source_height);
     const scale = longest > SELFIE_MAX_PX ? SELFIE_MAX_PX / longest : 1;
-    const width = Math.max(1, Math.round(bitmap.width * scale));
-    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const width = Math.max(1, Math.round(source_width * scale));
+    const height = Math.max(1, Math.round(source_height * scale));
 
     const { canvas, ctx } = create_canvas(width, height);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(bitmap, 0, 0, width, height);
+    ctx.fillStyle = '#0D0D0D';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(bitmap ?? (fallback_img as HTMLImageElement), 0, 0, width, height);
     style_pass(ctx, width, height);
 
     return await encode_selfie(canvas, width, height);
   } finally {
-    bitmap.close();
+    bitmap?.close();
   }
 }

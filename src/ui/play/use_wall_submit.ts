@@ -55,6 +55,12 @@ export interface WallSubmitApi {
 const message_of = (err: unknown): string =>
     err instanceof Error ? err.message : String(err);
 
+const selfie_extension = (mime: string): string => {
+    if (mime === 'image/jpeg') return '.jpg';
+    if (mime === 'image/png') return '.png';
+    return '.webp';
+};
+
 const DRAFT_STORAGE_KEY = 'wall_draft';
 const DRAFT_SUFFIX =
     ' (your drawing is saved and will retry automatically)';
@@ -390,11 +396,11 @@ export function useWallSubmit(): WallSubmitApi {
                 const path =
                     'wall/' +
                     crypto.randomUUID() +
-                    (blob.type === 'image/png' ? '.png' : '.webp');
+                    selfie_extension(blob.type);
                 const { error } = await get_supabase()
                     .storage.from('wall')
                     .upload(path, blob, {
-                        contentType: blob.type || 'image/webp',
+                        contentType: blob.type || 'image/jpeg',
                         upsert: false,
                     });
                 if (error) {
@@ -557,13 +563,13 @@ const retry_selfie_draft = async (
     const path =
         'wall/' +
         crypto.randomUUID() +
-        (blob.type === 'image/png' ? '.png' : '.webp');
+        selfie_extension(blob.type);
     let uploaded_path: string | null = null;
     try {
         const { error } = await get_supabase()
             .storage.from('wall')
             .upload(path, blob, {
-                contentType: blob.type || 'image/webp',
+                contentType: blob.type || 'image/jpeg',
                 upsert: false,
             });
         if (error) {
