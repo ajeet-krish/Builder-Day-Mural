@@ -5,7 +5,7 @@ import {
     validate_x_handle,
     NAME_BLOCKLIST,
 } from '../moderation';
-import { MAX_LINKEDIN_CHARS, MAX_NAME_CHARS, MAX_X_HANDLE_CHARS } from '../constants';
+import { MAX_LINKEDIN_CHARS, MAX_X_HANDLE_CHARS } from '../constants';
 
 describe('NAME_BLOCKLIST', () => {
     it('is a non-empty list of lowercase entries', () => {
@@ -40,18 +40,9 @@ describe('validate_name', () => {
         expect(validate_name('  Ajeet  ')).toEqual({ ok: true, value: 'Ajeet' });
     });
 
-    it('accepts a name at exactly the 16 character limit', () => {
-        expect(MAX_NAME_CHARS).toBe(16);
-        const name = 'A'.repeat(MAX_NAME_CHARS);
+    it('accepts long names without a character cap', () => {
+        const name = 'A'.repeat(64);
         expect(validate_name(name)).toEqual({ ok: true, value: name });
-    });
-
-    it('rejects a name over the 16 character limit', () => {
-        const result = validate_name('A'.repeat(MAX_NAME_CHARS + 1));
-        expect(result.ok).toBe(false);
-        if (!result.ok) {
-            expect(result.reason).toMatch(/too long/);
-        }
     });
 
     it('rejects blocklisted substrings regardless of case', () => {

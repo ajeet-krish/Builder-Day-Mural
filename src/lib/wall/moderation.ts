@@ -1,4 +1,4 @@
-import { MAX_LINKEDIN_CHARS, MAX_NAME_CHARS, MAX_X_HANDLE_CHARS } from './constants';
+import { MAX_LINKEDIN_CHARS, MAX_X_HANDLE_CHARS } from './constants';
 
 export const NAME_BLOCKLIST: readonly string[] = [
     'fuck',
@@ -36,13 +36,6 @@ export function validate_name(raw: string): FieldResult {
 
     if (trimmed.length === 0) {
         return { ok: true, value: null };
-    }
-
-    if (trimmed.length > MAX_NAME_CHARS) {
-        return {
-            ok: false,
-            reason: `name too long (${trimmed.length} of ${MAX_NAME_CHARS} max)`,
-        };
     }
 
     const lowered = trimmed.toLowerCase();

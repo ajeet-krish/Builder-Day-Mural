@@ -18,7 +18,6 @@ import {
 import {
   DEFAULT_INK,
   STROKE_WIDTHS,
-  MAX_NAME_CHARS,
   MAX_LINKEDIN_CHARS,
   MAX_X_HANDLE_CHARS,
   MAX_STROKES,
@@ -444,7 +443,6 @@ export function DrawRoot(): JSX.Element {
                 type="text"
                 value={name}
                 onChange={(event) => set_name(event.target.value)}
-                maxLength={MAX_NAME_CHARS}
                 placeholder="your name (optional)"
                 aria-invalid={field_errors.name ? true : undefined}
                 aria-describedby={field_errors.name ? 'wall-name-error' : undefined}
