@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
+import { Play, RefreshCw } from 'lucide-react';
 
+import { LiquidButton } from '@/ui/kit/LiquidButton';
 import {
   set_contribution_status,
   get_wall_state,
@@ -49,7 +51,7 @@ async function load_console_rows(): Promise<ContributionV1[]> {
 }
 
 const FOCUS_RING =
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D0D0D]';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]';
 
 export function HostRoot(): JSX.Element {
   const [rows, setRows] = useState<ContributionV1[]>([]);
@@ -185,13 +187,15 @@ export function HostRoot(): JSX.Element {
   const booting = loading && rows.length === 0 && error === null;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#0D0D0D] font-sans text-white antialiased">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0D0D0D]/90 px-4 py-3 backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex min-h-dvh flex-col bg-[#0B0D14] font-body text-[#F2F5FF] antialiased">
+      <header className="liquid-glass sticky top-0 z-20 border-x-0 border-t-0 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <h1 className="text-lg font-semibold tracking-tight text-[#6CCC93]">Host console</h1>
+            <h1 className="font-display-face text-lg font-semibold tracking-tight text-[#3ECF8E]">
+              Host console
+            </h1>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${wall_label_classes}`}
+              className={`font-mono-tabular inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider ${wall_label_classes}`}
             >
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-current" />
               {wall_label}
@@ -200,7 +204,7 @@ export function HostRoot(): JSX.Element {
 
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium uppercase tracking-wider text-white/50">
+              <span className="font-mono-tabular text-[11px] font-medium uppercase tracking-wider text-white/55">
                 lockdown
               </span>
               <button
@@ -209,10 +213,10 @@ export function HostRoot(): JSX.Element {
                 aria-pressed={lockdown}
                 disabled={wall_busy}
                 onClick={() => void toggle_lockdown()}
-                className={`relative h-[26px] w-11 shrink-0 rounded-full border transition-colors before:absolute before:-inset-y-3 before:left-0 before:right-0 before:content-[''] disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-[#FFD166] ${
+                className={`relative h-[26px] w-11 shrink-0 rounded-full border transition-colors before:absolute before:-inset-y-3 before:left-0 before:right-0 before:content-[''] disabled:opacity-50 ${FOCUS_RING} ${
                   lockdown
                     ? 'border-[#FFD166]/60 bg-[#FFD166]'
-                    : 'border-white/20 bg-white/10'
+                    : 'liquid-glass border-white/20'
                 }`}
               >
                 <span
@@ -220,23 +224,30 @@ export function HostRoot(): JSX.Element {
                   className={`absolute left-[3px] top-[3px] h-[18px] w-[18px] rounded-full transition-transform duration-200 ${
                     lockdown
                       ? 'translate-x-[20px] bg-[#0D0D0D]'
-                      : 'translate-x-0 bg-white/80'
+                      : 'translate-x-0 bg-white/85'
                   }`}
                 />
               </button>
             </div>
 
-            <button
-              type="button"
+            <LiquidButton
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setLoading(true);
                 void load();
               }}
               disabled={loading}
-              className={`min-h-[44px] rounded-full border border-white/16 bg-white/8 px-4 text-sm font-medium text-white/80 transition-colors hover:bg-white/14 disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-white/60`}
+              ariaBusy={loading}
             >
-              {loading ? 'Refreshing…' : 'Refresh'}
-            </button>
+              <RefreshCw
+                aria-hidden="true"
+                size={14}
+                strokeWidth={1.5}
+                className={loading ? 'animate-spin' : ''}
+              />
+              {loading ? 'Refreshing...' : 'Refresh'}
+            </LiquidButton>
           </div>
         </div>
       </header>
@@ -245,7 +256,7 @@ export function HostRoot(): JSX.Element {
         <div
           role="status"
           aria-live="polite"
-          className="mx-4 mt-3 rounded-[14px] border border-[#FF6B6B]/40 bg-[#FF6B6B]/10 px-4 py-3 text-sm text-[#FF6B6B]"
+          className="liquid-glass mx-auto mt-3 w-full max-w-4xl rounded-2xl border-[rgba(255,107,107,0.45)] bg-[#FF6B6B]/10 px-4 py-3 font-body text-sm text-[#FF6B6B]"
         >
           {error}
         </div>
@@ -253,23 +264,23 @@ export function HostRoot(): JSX.Element {
 
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-5">
         {booting ? (
-          <p className="text-sm text-white/40">loading wall…</p>
+          <p className="font-body text-sm text-white/45">loading wall...</p>
         ) : null}
 
         <section aria-labelledby="entries-heading" className="flex flex-col gap-3">
           <h2
             id="entries-heading"
-            className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50"
+            className="font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.18em] text-white/55"
           >
             ALL ENTRIES · {entries.length}
           </h2>
 
           {entries.length === 0 ? (
-            <p className="rounded-[20px] border border-dashed border-white/12 bg-white/4 px-4 py-6 text-center text-sm text-white/40">
+            <p className="liquid-glass rounded-3xl border-dashed px-4 py-8 text-center font-body text-sm text-white/45">
               no entries yet
             </p>
           ) : (
-            <div className="overflow-x-auto rounded-[20px] border border-white/12 bg-white/8 backdrop-blur">
+            <div className="liquid-glass overflow-x-auto rounded-3xl">
               <table className="w-full min-w-[620px] border-collapse text-left text-xs">
                 <caption className="sr-only">
                   All contributions, newest first
@@ -278,37 +289,37 @@ export function HostRoot(): JSX.Element {
                   <tr className="border-b border-white/12">
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 bg-[#1A1A1A] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white/50"
+                      className="sticky top-0 z-10 bg-[#121521]/95 px-4 py-3 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-white/55"
                     >
                       Name
                     </th>
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 bg-[#1A1A1A] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white/50"
+                      className="sticky top-0 z-10 bg-[#121521]/95 px-4 py-3 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-white/55"
                     >
                       Type
                     </th>
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 bg-[#1A1A1A] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white/50"
+                      className="sticky top-0 z-10 bg-[#121521]/95 px-4 py-3 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-white/55"
                     >
                       LinkedIn
                     </th>
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 bg-[#1A1A1A] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white/50"
+                      className="sticky top-0 z-10 bg-[#121521]/95 px-4 py-3 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-white/55"
                     >
                       X
                     </th>
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 bg-[#1A1A1A] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-white/50"
+                      className="sticky top-0 z-10 bg-[#121521]/95 px-4 py-3 font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-white/55"
                     >
                       When
                     </th>
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 bg-[#1A1A1A] px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-white/50"
+                      className="sticky top-0 z-10 bg-[#121521]/95 px-4 py-3 text-right font-mono-tabular text-[11px] font-semibold uppercase tracking-wider text-white/55"
                     >
                       Actions
                     </th>
@@ -324,7 +335,7 @@ export function HostRoot(): JSX.Element {
                         key={row.id}
                         className="border-b border-white/8 transition-colors last:border-b-0 hover:bg-white/4"
                       >
-                        <td className="px-3 py-2.5 font-medium text-white">
+                        <td className="px-4 py-3 font-medium text-white">
                           {trimmed_name.length > 0 ? (
                             trimmed_name
                           ) : (
@@ -333,75 +344,75 @@ export function HostRoot(): JSX.Element {
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-3">
                           <span
-                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                            className={`font-mono-tabular inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                               row.kind === 'selfie'
                                 ? 'bg-[#3ECF8E]/15 text-[#3ECF8E]'
-                                : 'bg-white/10 text-white/70'
+                                : 'bg-white/10 text-white/75'
                             }`}
                           >
                             {row.kind === 'selfie' ? 'selfie' : 'drawing'}
                           </span>
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-3">
                           {row.linkedin_url !== null &&
                           row.linkedin_url.length > 0 ? (
                             <a
                               href={row.linkedin_url}
                               target="_blank"
                               rel="noreferrer noopener"
-                              className="text-[#6CCC93] underline"
+                              className="text-[#3ECF8E] underline underline-offset-2 hover:text-[#45D89B]"
                             >
                               LinkedIn
                             </a>
                           ) : (
-                            <span className="text-white/40">-</span>
+                            <span className="text-white/35">-</span>
                           )}
                         </td>
-                        <td className="px-3 py-2.5">
+                        <td className="px-4 py-3">
                           {row.x_handle !== null && row.x_handle.length > 0 ? (
                             <a
                               href={`https://x.com/${row.x_handle}`}
                               target="_blank"
                               rel="noreferrer noopener"
-                              className="text-[#6CCC93] underline"
+                              className="text-[#3ECF8E] underline underline-offset-2 hover:text-[#45D89B]"
                             >
                               @{row.x_handle}
                             </a>
                           ) : (
-                            <span className="text-white/40">-</span>
+                            <span className="text-white/35">-</span>
                           )}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5 text-white/70">
+                        <td className="font-mono-tabular whitespace-nowrap px-4 py-3 text-white/70">
                           {when_est(row.created_at)}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-2.5">
+                        <td className="whitespace-nowrap px-4 py-3">
                           <div className="flex items-center justify-end gap-2">
                             {row.status === 'pending' ? (
-                              <button
-                                type="button"
+                              <LiquidButton
+                                variant="primary"
+                                size="sm"
                                 disabled={in_flight}
-                                aria-busy={in_flight}
+                                ariaBusy={in_flight}
                                 onClick={() =>
                                   void run_row_action(row.id, 'visible')
                                 }
-                                className={`rounded-lg bg-[#3ECF8E] px-3 py-1.5 text-xs font-semibold text-[#0D0D0D] transition-colors hover:bg-[#3ECF8E]/88 disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-[#3ECF8E]`}
                               >
                                 Approve
-                              </button>
+                              </LiquidButton>
                             ) : null}
-                            <button
-                              type="button"
+                            <LiquidButton
+                              variant="secondary"
+                              size="sm"
                               disabled={in_flight}
-                              aria-busy={in_flight}
+                              ariaBusy={in_flight}
                               onClick={() =>
                                 void run_row_action(row.id, 'removed')
                               }
-                              className={`rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-white/80 transition-colors hover:bg-white/10 disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-white/60`}
                             >
                               Remove
-                            </button>
+                            </LiquidButton>
                           </div>
                         </td>
                       </tr>
@@ -413,37 +424,32 @@ export function HostRoot(): JSX.Element {
           )}
         </section>
 
-        <div className="sticky bottom-0 z-10 -mx-4 border-t border-white/10 bg-[#0D0D0D]/95 px-4 pb-5 pt-4 backdrop-blur">
-          <button
-            type="button"
-            disabled={wall_busy}
-            onClick={() => void change_freeze(!frozen)}
-            className={`min-h-[44px] w-full rounded-full border border-[#FFD166]/60 bg-[#FFD166]/10 px-5 text-sm font-semibold text-[#FFD166] transition-colors hover:bg-[#FFD166]/20 disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-[#FFD166]`}
-          >
-            {frozen ? 'Unfreeze wall' : 'Freeze wall'}
-          </button>
-
-          <button
-            type="button"
-            disabled={replay_busy}
-            aria-busy={replay_busy}
-            onClick={() => void send_replay()}
-            className={`mt-[14px] flex h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#3ECF8E] text-[17px] font-bold text-[#0D0D0D] shadow-[0_4px_18px_rgba(62,207,142,0.4)] transition-colors hover:bg-[#3ECF8E]/90 disabled:opacity-50 ${FOCUS_RING} focus-visible:ring-[#3ECF8E]`}
-          >
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 18 18"
-              aria-hidden="true"
-              focusable="false"
-              className="shrink-0"
+        <div className="liquid-glass sticky bottom-0 z-10 -mx-4 mt-auto rounded-t-3xl border-x-0 border-b-0 px-4 pb-5 pt-4">
+          <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+            <LiquidButton
+              variant="warning"
+              size="md"
+              disabled={wall_busy}
+              onClick={() => void change_freeze(!frozen)}
+              className="w-full"
             >
-              <path d="M5.5 3.6 L14.2 9 L5.5 14.4 Z" fill="#0D0D0D" />
-            </svg>
-            <span aria-live="polite">
-              {replay_sent ? 'replay sent to the wall' : 'REPLAY THE DAY'}
-            </span>
-          </button>
+              {frozen ? 'Unfreeze wall' : 'Freeze wall'}
+            </LiquidButton>
+
+            <LiquidButton
+              variant="primary"
+              size="lg"
+              disabled={replay_busy}
+              ariaBusy={replay_busy}
+              onClick={() => void send_replay()}
+              className="w-full"
+            >
+              <Play aria-hidden="true" size={18} strokeWidth={1.5} className="fill-current" />
+              <span aria-live="polite">
+                {replay_sent ? 'replay sent to the wall' : 'REPLAY THE DAY'}
+              </span>
+            </LiquidButton>
+          </div>
         </div>
       </main>
     </div>

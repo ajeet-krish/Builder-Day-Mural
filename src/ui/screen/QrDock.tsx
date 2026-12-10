@@ -63,13 +63,15 @@ export function QrDock({ url, className = '' }: QrDockProps) {
             aria-label="Show join QR code"
             aria-expanded={false}
             onClick={() => set_open(true)}
-            className="liquid-glass liquid-glow liquid-press flex h-14 w-14 items-center justify-center rounded-full text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
+            whileHover={reduced ? undefined : { scale: 1.035 }}
+            whileTap={reduced ? undefined : { scale: 0.94 }}
+            className="liquid-glass liquid-glow liquid-press flex h-14 w-14 items-center justify-center rounded-full text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
             initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+            transition={{ type: 'spring', stiffness: 440, damping: 24 }}
           >
-            <QrCode aria-hidden="true" size={24} />
+            <QrCode aria-hidden="true" size={24} strokeWidth={1.5} />
           </motion.button>
         ) : (
           <motion.div
@@ -80,20 +82,20 @@ export function QrDock({ url, className = '' }: QrDockProps) {
             initial={motion_variants.initial}
             animate={motion_variants.animate}
             exit={motion_variants.exit}
-            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+            transition={{ type: 'spring', stiffness: 440, damping: 24 }}
           >
-            <p className="text-center text-[14px] font-medium leading-snug pr-6 text-white/85">
+            <p className="font-display-face pr-6 text-center text-[14px] font-medium leading-snug text-white/90">
               Scan to leave your mark on Toronto
             </p>
             <div className="mt-3 flex justify-center">
               {qr_failed ? (
-                <p className="break-all text-[11px] text-white/60">{url}</p>
+                <p className="break-all font-mono-tabular text-[11px] text-white/60">{url}</p>
               ) : (
                 <canvas
                   ref={canvas_ref}
                   role="img"
                   aria-label="QR code linking to the join page"
-                  className="h-[150px] w-[150px]"
+                  className="h-[150px] w-[150px] rounded-xl"
                 />
               )}
             </div>
@@ -101,9 +103,9 @@ export function QrDock({ url, className = '' }: QrDockProps) {
               type="button"
               aria-label="Close QR code"
               onClick={() => set_open(false)}
-              className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full text-white/50 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
+              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full text-white/50 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
             >
-              <X aria-hidden="true" size={14} />
+              <X aria-hidden="true" size={14} strokeWidth={1.5} />
             </button>
           </motion.div>
         )}

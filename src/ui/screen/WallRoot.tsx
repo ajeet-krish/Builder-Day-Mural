@@ -7,16 +7,12 @@ import { X } from 'lucide-react';
 
 import { WallCanvas } from '@/ui/screen/WallCanvas';
 import { QrDock } from '@/ui/screen/QrDock';
+import { LiquidButton } from '@/ui/kit/LiquidButton';
 import { create_wall_sync } from '@/lib/host/wall_sync';
 import { get_wall_state } from '@/lib/net/wall_persistence';
+import { selfie_public_url } from '@/lib/net/supabase';
 import type { ContributionV1 } from '@/lib/wall/types';
 import { ATTRACT_IDLE_MS } from '@/lib/wall/constants';
-
-const GLASS =
-  'bg-white/8 backdrop-blur-2xl border border-white/12 rounded-[22px] shadow-[0_8px_32px_rgba(0,0,0,0.35)]';
-
-const PILL =
-  'bg-white/8 backdrop-blur-2xl border border-white/12 rounded-full shadow-[0_8px_32px_rgba(0,0,0,0.35)]';
 
 const HOVER_CARD_WIDTH = 240;
 const HOVER_EDGE_MARGIN = 16;
@@ -25,6 +21,7 @@ const EXPANDED_CARD_WIDTH = 320;
 const EXPANDED_CARD_HEIGHT = 460;
 const WALL_STATE_POLL_MS = 30000;
 const ATTRACT_TICK_MS = 6000;
+const HOVER_GRACE_MS = 180;
 
 function empty_subscribe(): () => void {
   return () => {};
@@ -74,6 +71,8 @@ export function WallRoot(): JSX.Element {
   const seen_replay_ref = useRef<string | null>(null);
   const start_replay_ref = useRef<() => void>(() => {});
   const hover_ref = useRef<{ c: ContributionV1; x: number; y: number } | null>(null);
+  const card_hovered_ref = useRef(false);
+  const hover_clear_timer_ref = useRef<number | null>(null);
 
   const start_replay = useCallback(() => {
     if (contributions.length === 0) return;
@@ -148,6 +147,7 @@ export function WallRoot(): JSX.Element {
     return () => {
       if (replay_timer.current !== null) window.clearInterval(replay_timer.current);
       if (replay_snap_timer.current !== null) window.clearTimeout(replay_snap_timer.current);
+      if (hover_clear_timer_ref.current !== null) window.clearTimeout(hover_clear_timer_ref.current);
     };
   }, []);
 
@@ -250,21 +250,34 @@ export function WallRoot(): JSX.Element {
       )
     : HOVER_EDGE_MARGIN;
 
-  useEffect(() => {
-    if (selected === null) return;
-    const on_key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') set_selected(null);
-    };
-    document.addEventListener('keydown', on_key);
-    return () => document.removeEventListener('keydown', on_key);
-  }, [selected]);
-
   const connection_label = frozen ? 'wall frozen' : connected ? 'live' : 'reconnecting';
   const dot_class = frozen
     ? 'bg-[#FFD166]'
     : connected
       ? 'bg-[#3ECF8E]'
       : 'bg-[#FFD166] animate-pulse motion-reduce:animate-none';
+
+  const handle_canvas_hover = useCallback((c: ContributionV1 | null, x: number, y: number) => {
+    if (c) {
+      if (hover_clear_timer_ref.current !== null) {
+        window.clearTimeout(hover_clear_timer_ref.current);
+        hover_clear_timer_ref.current = null;
+      }
+      const next = { c, x, y };
+      hover_ref.current = next;
+      set_hover(next);
+      return;
+    }
+    if (hover_clear_timer_ref.current !== null) {
+      window.clearTimeout(hover_clear_timer_ref.current);
+    }
+    hover_clear_timer_ref.current = window.setTimeout(() => {
+      hover_clear_timer_ref.current = null;
+      if (card_hovered_ref.current) return;
+      hover_ref.current = null;
+      set_hover(null);
+    }, HOVER_GRACE_MS);
+  }, []);
 
   const handle_wall_click = (event: MouseEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
@@ -286,7 +299,7 @@ export function WallRoot(): JSX.Element {
 
   return (
     <div
-      className="relative h-dvh w-screen overflow-hidden bg-[#0D0D0D] text-[#F5F5F5]"
+      className="relative h-dvh w-screen overflow-hidden bg-[#0D0D0D] text-[#F2F5FF]"
       onClick={handle_wall_click}
     >
       <WallCanvas
@@ -294,11 +307,7 @@ export function WallRoot(): JSX.Element {
         all_contributions={contributions}
         backdrop_url={backdrop_url}
         spotlight_id={spotlight_id}
-        on_hover={(c, x, y) => {
-          const next = c ? { c, x, y } : null;
-          hover_ref.current = next;
-          set_hover(next);
-        }}
+        on_hover={handle_canvas_hover}
       />
 
       {frozen && <div aria-hidden="true" className="absolute inset-0 bg-black/40 pointer-events-none" />}
@@ -313,17 +322,19 @@ export function WallRoot(): JSX.Element {
         )}
 
         <section aria-label="Wall title" aria-hidden="true" className="absolute left-12 top-12">
-          <div className={`${PILL} px-6 py-3`}>
-            <h1 className="text-[28px] font-semibold leading-tight text-[#6CCC93]">Builder Day Mural</h1>
+          <div className="liquid-glass rounded-full px-6 py-3">
+            <h1 className="font-display-face text-[28px] font-bold leading-tight text-[#3ECF8E]">
+              Builder Day Mural
+            </h1>
           </div>
         </section>
 
         <section
           aria-label="Wall statistics"
           aria-hidden="true"
-          className={`absolute right-12 top-12 ${PILL} px-7 py-3`}
+          className="liquid-glass absolute right-12 top-12 rounded-full px-7 py-3"
         >
-          <span className="text-[30px] font-semibold leading-none tabular-nums text-white">
+          <span className="font-mono-tabular text-[28px] font-semibold leading-none text-white">
             {count} pieces
           </span>
         </section>
@@ -332,24 +343,35 @@ export function WallRoot(): JSX.Element {
           <section
             aria-label={`Recent builders, latest from ${newest?.name ?? 'anonymous'}`}
             aria-hidden="true"
-            className={`absolute right-12 top-40 ${GLASS} px-6 py-4`}
+            className="liquid-glass absolute right-12 top-36 rounded-3xl px-6 py-4"
           >
-            <div className="text-[12px] font-semibold tracking-[0.14em] text-[#3ECF8E]">JUST ADDED</div>
+            <div className="font-mono-tabular text-[11px] font-semibold tracking-[0.14em] text-[#3ECF8E]">
+              JUST ADDED
+            </div>
             <ul className="mt-2 space-y-1">
-              {ticker.map((name, index) => (
-                <li key={`${name}-${index}`} className="text-[16px] text-white/85">
-                  {name}
-                </li>
-              ))}
+              <AnimatePresence initial={false}>
+                {ticker.map((name, index) => (
+                  <motion.li
+                    key={`${name}-${index}`}
+                    initial={reduced ? { opacity: 1 } : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                    transition={{ type: 'spring', stiffness: 440, damping: 28 }}
+                    className="font-body text-[15px] text-white/85"
+                  >
+                    {name}
+                  </motion.li>
+                ))}
+              </AnimatePresence>
             </ul>
           </section>
         )}
 
-        <div className="absolute bottom-12 left-12 flex items-center gap-2 rounded-full border border-white/12 bg-black/40 px-4 py-2 backdrop-blur-2xl">
+        <div className="liquid-glass absolute bottom-12 left-12 flex items-center gap-2 rounded-full px-4 py-2">
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot_class}`} />
           <span
             aria-live="polite"
-            className="text-[13px]"
+            className="font-mono-tabular text-[13px]"
             style={{ color: frozen ? '#FFD166' : connected ? '#3ECF8E' : '#A3A3A6' }}
           >
             {connection_label}
@@ -361,9 +383,9 @@ export function WallRoot(): JSX.Element {
         {replay_visible !== null && (
           <div
             aria-hidden="true"
-            className={`absolute left-1/2 top-12 -translate-x-1/2 ${PILL} px-6 py-3`}
+            className="liquid-glass absolute left-1/2 top-12 -translate-x-1/2 rounded-full px-6 py-3"
           >
-            <span className="text-[15px] font-semibold tracking-[0.16em] text-[#6CCC93]">
+            <span className="font-mono-tabular text-[14px] font-semibold tracking-[0.16em] text-[#3ECF8E]">
               REPLAYING THE DAY
             </span>
           </div>
@@ -371,9 +393,9 @@ export function WallRoot(): JSX.Element {
 
         {count === 0 && (
           <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <div className={`${GLASS} px-10 py-8 text-center`}>
-              <p className="text-[24px] font-semibold">Waiting for the first builder</p>
-              <p className="mt-2 text-[14px] text-[#A3A3A6]">
+            <div className="liquid-glass rounded-3xl px-10 py-8 text-center">
+              <p className="font-display-face text-[24px] font-semibold">Waiting for the first builder</p>
+              <p className="mt-2 font-body text-[14px] text-white/65">
                 Scan the QR code to place the opening stroke
               </p>
             </div>
@@ -382,9 +404,13 @@ export function WallRoot(): JSX.Element {
 
         {frozen && (
           <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <div className={`${GLASS} px-10 py-8 text-center`}>
-              <p className="text-[34px] font-bold tracking-[0.08em]">BUILT BY {builders} BUILDERS</p>
-              <p className="mt-2 text-[18px] text-white/85">{count} pieces · one wall</p>
+            <div className="liquid-glass rounded-3xl px-10 py-8 text-center">
+              <p className="font-display-face text-[34px] font-bold tracking-[0.04em]">
+                BUILT BY {builders} BUILDERS
+              </p>
+              <p className="mt-2 font-mono-tabular text-[17px] text-white/85">
+                {count} pieces · one wall
+              </p>
             </div>
           </div>
         )}
@@ -400,15 +426,29 @@ export function WallRoot(): JSX.Element {
                 ? `Profile of ${card_c.name ?? 'anonymous contributor'}`
                 : `Contribution by ${card_c.name ?? 'anonymous'}`
             }
-            className={`pointer-events-auto absolute z-10 ${GLASS} ${
+            className={`liquid-glass pointer-events-auto absolute z-10 rounded-3xl ${
               selected !== null ? 'p-6' : 'p-4'
             }`}
             style={{ left: card_left, top: card_top, width: card_width }}
             transition={
               reduced
                 ? { duration: 0 }
-                : { type: 'spring', stiffness: 400, damping: 34, mass: 0.8 }
+                : { type: 'spring', stiffness: 440, damping: 24 }
             }
+            onPointerEnter={() => {
+              card_hovered_ref.current = true;
+              if (hover_clear_timer_ref.current !== null) {
+                window.clearTimeout(hover_clear_timer_ref.current);
+                hover_clear_timer_ref.current = null;
+              }
+            }}
+            onPointerLeave={() => {
+              card_hovered_ref.current = false;
+              if (selected === null) {
+                hover_ref.current = null;
+                set_hover(null);
+              }
+            }}
             onClick={() => {
               if (selected === null && hover !== null) {
                 set_selected_anchor({ x: hover.x, y: hover.y });
@@ -416,7 +456,9 @@ export function WallRoot(): JSX.Element {
               }
             }}
           >
-            <p className="text-[16px] font-semibold">{card_c.name ?? 'anonymous'}</p>
+            <p className="font-display-face pr-10 text-[16px] font-semibold">
+              {card_c.name ?? 'anonymous'}
+            </p>
 
             <AnimatePresence initial={false}>
               {selected !== null && (
@@ -427,44 +469,51 @@ export function WallRoot(): JSX.Element {
                   exit={{ opacity: 0 }}
                   transition={{ duration: reduced ? 0 : 0.18 }}
                 >
-                  <button
-                    type="button"
-                    aria-label="Close"
-                    onClick={() => set_selected(null)}
-                    className="liquid-glass liquid-press absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
-                  >
-                    <X aria-hidden="true" size={16} />
-                  </button>
+                  <div className="absolute right-3 top-3">
+                    <LiquidButton
+                      variant="secondary"
+                      size="orb"
+                      ariaLabel="Close"
+                      onClick={() => set_selected(null)}
+                      className="h-9 w-9"
+                    >
+                      <X aria-hidden="true" size={16} strokeWidth={1.5} />
+                    </LiquidButton>
+                  </div>
 
                   {selected.kind === 'selfie' && selected.storage_path && (
                     <img
-                      src={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/wall/${selected.storage_path}`}
+                      src={selfie_public_url(selected.storage_path)}
                       alt={selected.name ?? 'selfie'}
-                      className="mt-3 w-full max-h-56 rounded-2xl object-cover"
+                      className="mt-3 max-h-56 w-full rounded-2xl object-cover"
                     />
                   )}
 
                   {(selected.linkedin_url || selected.x_handle) && (
                     <div className="mt-4 grid grid-cols-2 gap-3">
                       {selected.linkedin_url && (
-                        <a
+                        <LiquidButton
+                          variant="secondary"
+                          size="sm"
                           href={selected.linkedin_url}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="liquid-glass min-h-11 rounded-full px-4 py-3 text-center font-semibold text-[#6CCC93] hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
+                          className="min-h-11 text-[#3ECF8E]"
                         >
                           LinkedIn
-                        </a>
+                        </LiquidButton>
                       )}
                       {selected.x_handle && (
-                        <a
+                        <LiquidButton
+                          variant="secondary"
+                          size="sm"
                           href={`https://x.com/${selected.x_handle}`}
                           target="_blank"
                           rel="noreferrer noopener"
-                          className="liquid-glass min-h-11 rounded-full px-4 py-3 text-center font-semibold text-[#6CCC93] hover:border-white/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
+                          className="min-h-11 text-[#3ECF8E]"
                         >
                           X
-                        </a>
+                        </LiquidButton>
                       )}
                     </div>
                   )}
