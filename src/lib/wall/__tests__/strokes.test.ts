@@ -7,6 +7,7 @@ import {
     serialize_strokes,
     stroke_width_px,
     apply_simplification,
+    compress_strokes_to_budget,
 } from '../strokes';
 import type { StrokeV1 } from '../types';
 import { MAX_PAYLOAD_BYTES, MAX_POINTS_PER_STROKE, MAX_STROKES } from '../constants';
@@ -104,9 +105,9 @@ describe('validate_strokes', () => {
         expect_rejected([], /no strokes provided/);
     });
 
-    it('rejects more than 20 strokes', () => {
+    it('rejects more than 120 strokes', () => {
         const strokes = Array.from({ length: MAX_STROKES + 1 }, () => make_stroke([0, 0, 1, 1]));
-        expect(MAX_STROKES).toBe(20);
+        expect(MAX_STROKES).toBe(120);
         expect_rejected(strokes, /too many strokes/);
     });
 
@@ -118,9 +119,9 @@ describe('validate_strokes', () => {
         expect_rejected([make_stroke([0, 0])], /at least 2 points/);
     });
 
-    it('rejects a stroke with more than 200 points', () => {
+    it('rejects a stroke with more than 500 points', () => {
         const pts = Array.from({ length: (MAX_POINTS_PER_STROKE + 1) * 2 }, (_, i) => (i % 100) / 100);
-        expect(MAX_POINTS_PER_STROKE).toBe(200);
+        expect(MAX_POINTS_PER_STROKE).toBe(500);
         expect_rejected([make_stroke(pts)], /too many points/);
     });
 
@@ -160,9 +161,9 @@ describe('validate_strokes', () => {
         );
     });
 
-    it('rejects a payload larger than the 8192 byte budget', () => {
-        const pts = Array.from({ length: 400 }, () => 0.123456);
-        const strokes = Array.from({ length: 4 }, () => make_stroke(pts));
+    it('rejects a payload larger than the 65536 byte budget', () => {
+        const pts = Array.from({ length: 1000 }, () => 0.123456);
+        const strokes = Array.from({ length: 10 }, () => make_stroke(pts));
         const bytes = new TextEncoder().encode(serialize_strokes(strokes)).length;
         expect(bytes).toBeGreaterThan(MAX_PAYLOAD_BYTES);
         expect_rejected(strokes, /payload too large/);
@@ -226,5 +227,26 @@ describe('apply_simplification', () => {
 
     it('throws when canvas_px is not positive', () => {
         expect(() => apply_simplification(capture, 0)).toThrow(/canvas_px must be positive/);
+    });
+});
+
+describe('compress_strokes_to_budget', () => {
+    it('compresses an oversized multi-stroke drawing to pass validate_strokes', () => {
+        const dense_pts: number[] = [];
+        for (let i = 0; i <= 700; i += 1) {
+            const t = i / 700;
+            dense_pts.push(t, 0.5 + 0.3 * Math.sin(t * Math.PI * 12));
+        }
+        const oversized = Array.from({ length: 15 }, () => make_stroke(dense_pts));
+        expect(validate_strokes(oversized).ok).toBe(false);
+        const compressed = compress_strokes_to_budget(oversized);
+        expect(validate_strokes(compressed)).toEqual({ ok: true });
+    });
+
+    it('caps drawings exceeding MAX_STROKES', () => {
+        const many = Array.from({ length: MAX_STROKES + 25 }, () => make_stroke([0, 0, 1, 1]));
+        const compressed = compress_strokes_to_budget(many);
+        expect(compressed.length).toBe(MAX_STROKES);
+        expect(validate_strokes(compressed)).toEqual({ ok: true });
     });
 });

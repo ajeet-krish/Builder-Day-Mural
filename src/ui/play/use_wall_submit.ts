@@ -8,7 +8,7 @@ import {
     set_contribution_status,
     get_wall_state,
 } from '@/lib/net/wall_persistence';
-import { validate_strokes } from '@/lib/wall/strokes';
+import { compress_strokes_to_budget, validate_strokes } from '@/lib/wall/strokes';
 import { region_of } from '@/lib/wall/layout';
 import { RATE_LIMIT_MS } from '@/lib/wall/constants';
 import type { ContributionInsert, WallState } from '@/lib/wall/types';
@@ -261,7 +261,8 @@ export function useWallSubmit(): WallSubmitApi {
                 };
             }
 
-            const validation = validate_strokes(input.strokes);
+            const prepared_strokes = compress_strokes_to_budget(input.strokes);
+            const validation = validate_strokes(prepared_strokes);
             if (!validation.ok) {
                 return { ok: false, error: validation.reason };
             }
@@ -290,7 +291,7 @@ export function useWallSubmit(): WallSubmitApi {
                 const status = wall_lockdown ? 'pending' : 'visible';
                 const payload: ContributionInsert = {
                     kind: 'stroke',
-                    strokes: input.strokes,
+                    strokes: prepared_strokes,
                     name: input.name,
                     linkedin_url: input.linkedin_url,
                     x_handle: input.x_handle,
@@ -330,7 +331,7 @@ export function useWallSubmit(): WallSubmitApi {
                 };
             } catch (err) {
                 const message = message_of(err);
-                save_stroke_draft(input.strokes, input);
+                save_stroke_draft(prepared_strokes, input);
                 set_last_error(message);
                 return {
                     ok: false,

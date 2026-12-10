@@ -185,3 +185,53 @@ export function apply_simplification(raw_pts: number[], canvas_px: number): numb
     const simplified = simplify_stroke(normalized, SIMPLIFY_TOLERANCE_PX / canvas_px);
     return simplified.map((value) => round_to(value, COORD_DECIMALS));
 }
+
+function clamp01(value: number): number {
+    return Math.min(1, Math.max(0, round_to(value, COORD_DECIMALS)));
+}
+
+function resample_pts(pts: number[], max_points: number): number[] {
+    const total_points = Math.floor(pts.length / 2);
+    if (total_points <= max_points || max_points < 2) {
+        return pts.slice();
+    }
+    const out: number[] = [];
+    for (let i = 0; i < max_points; i += 1) {
+        const idx =
+            i === max_points - 1
+                ? total_points - 1
+                : Math.round((i * (total_points - 1)) / (max_points - 1));
+        out.push(clamp01(pts[idx * 2]), clamp01(pts[idx * 2 + 1]));
+    }
+    return out;
+}
+
+function payload_bytes(strokes: StrokeV1[]): number {
+    return new TextEncoder().encode(serialize_strokes(strokes)).length;
+}
+
+export function compress_strokes_to_budget(strokes: StrokeV1[]): StrokeV1[] {
+    let current = strokes.slice(0, MAX_STROKES).map((stroke) => {
+        let pts = stroke.pts.map(clamp01);
+        for (const tol of [0.004, 0.008, 0.014, 0.022, 0.035]) {
+            if (pts.length / 2 <= MAX_POINTS_PER_STROKE) break;
+            pts = simplify_stroke(pts, tol).map(clamp01);
+        }
+        if (pts.length / 2 > MAX_POINTS_PER_STROKE) {
+            pts = resample_pts(pts, MAX_POINTS_PER_STROKE);
+        }
+        return { ...stroke, pts };
+    });
+
+    for (const tol of [0.006, 0.01, 0.016, 0.025, 0.04, 0.06]) {
+        if (payload_bytes(current) <= MAX_PAYLOAD_BYTES) {
+            return current;
+        }
+        current = current.map((stroke) => ({
+            ...stroke,
+            pts: simplify_stroke(stroke.pts, tol).map(clamp01),
+        }));
+    }
+
+    return current;
+}
