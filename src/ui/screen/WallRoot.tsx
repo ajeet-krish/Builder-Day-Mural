@@ -322,7 +322,7 @@ export function WallRoot(): JSX.Element {
         )}
 
         <section aria-label="Wall title" aria-hidden="true" className="absolute left-12 top-12">
-          <div className="liquid-glass rounded-full px-6 py-3">
+          <div className="liquid-glass-wall rounded-full px-6 py-3">
             <h1 className="font-display-face text-[28px] font-bold leading-tight text-[#3ECF8E]">
               Builder Day Mural
             </h1>
@@ -332,7 +332,7 @@ export function WallRoot(): JSX.Element {
         <section
           aria-label="Wall statistics"
           aria-hidden="true"
-          className="liquid-glass absolute right-12 top-12 rounded-full px-7 py-3"
+          className="liquid-glass-wall absolute right-12 top-12 rounded-full px-7 py-3"
         >
           <span className="font-mono-tabular text-[28px] font-semibold leading-none text-white">
             {count} artists
@@ -343,7 +343,7 @@ export function WallRoot(): JSX.Element {
           <section
             aria-label={`Recent builders, latest from ${newest?.name ?? 'anonymous'}`}
             aria-hidden="true"
-            className="liquid-glass absolute right-12 top-36 rounded-3xl px-6 py-4"
+            className="liquid-glass-wall absolute right-12 top-36 rounded-3xl px-6 py-4"
           >
             <div className="font-mono-tabular text-[11px] font-semibold tracking-[0.14em] text-[#3ECF8E]">
               JUST ADDED
@@ -367,7 +367,7 @@ export function WallRoot(): JSX.Element {
           </section>
         )}
 
-        <div className="liquid-glass absolute bottom-12 left-12 flex items-center gap-2 rounded-full px-4 py-2">
+        <div className="liquid-glass-wall absolute bottom-12 left-12 flex items-center gap-2 rounded-full px-4 py-2">
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot_class}`} />
           <span
             aria-live="polite"
@@ -383,7 +383,7 @@ export function WallRoot(): JSX.Element {
         {replay_visible !== null && (
           <div
             aria-hidden="true"
-            className="liquid-glass absolute left-1/2 top-12 -translate-x-1/2 rounded-full px-6 py-3"
+            className="liquid-glass-wall absolute left-1/2 top-12 -translate-x-1/2 rounded-full px-6 py-3"
           >
             <span className="font-mono-tabular text-[14px] font-semibold tracking-[0.16em] text-[#3ECF8E]">
               REPLAYING THE DAY
@@ -393,7 +393,7 @@ export function WallRoot(): JSX.Element {
 
         {count === 0 && (
           <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <div className="liquid-glass rounded-3xl px-10 py-8 text-center">
+            <div className="liquid-glass-wall rounded-3xl px-10 py-8 text-center">
               <p className="font-display-face text-[24px] font-semibold">Waiting for the first builder</p>
               <p className="mt-2 font-body text-[14px] text-white/65">
                 Scan the QR code to place the opening stroke
@@ -404,7 +404,7 @@ export function WallRoot(): JSX.Element {
 
         {frozen && (
           <div aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-            <div className="liquid-glass rounded-3xl px-10 py-8 text-center">
+            <div className="liquid-glass-wall rounded-3xl px-10 py-8 text-center">
               <p className="font-display-face text-[34px] font-bold tracking-[0.04em]">
                 BUILT BY {builders} BUILDERS
               </p>
@@ -426,7 +426,7 @@ export function WallRoot(): JSX.Element {
                 ? `Profile of ${card_c.name ?? 'anonymous contributor'}`
                 : `Contribution by ${card_c.name ?? 'anonymous'}`
             }
-            className={`liquid-glass pointer-events-auto absolute z-10 rounded-3xl ${
+            className={`liquid-glass-wall pointer-events-auto absolute z-10 rounded-3xl ${
               selected !== null ? 'p-6' : 'p-4'
             }`}
             style={{ left: card_left, top: card_top, width: card_width }}

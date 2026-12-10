@@ -65,7 +65,7 @@ export function QrDock({ url, className = '' }: QrDockProps) {
             onClick={() => set_open(true)}
             whileHover={reduced ? undefined : { scale: 1.035 }}
             whileTap={reduced ? undefined : { scale: 0.94 }}
-            className="liquid-glass liquid-glow liquid-press flex h-14 w-14 items-center justify-center rounded-full text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
+            className="liquid-glass-wall liquid-glow liquid-press flex h-14 w-14 items-center justify-center rounded-full text-white/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3ECF8E]"
             initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
@@ -78,7 +78,7 @@ export function QrDock({ url, className = '' }: QrDockProps) {
             key="card"
             role="dialog"
             aria-label="Join QR code"
-            className="liquid-glass relative w-[210px] origin-bottom-right rounded-3xl p-4"
+            className="liquid-glass-wall relative w-[210px] origin-bottom-right rounded-3xl p-4"
             initial={motion_variants.initial}
             animate={motion_variants.animate}
             exit={motion_variants.exit}
