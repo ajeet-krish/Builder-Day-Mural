@@ -24,6 +24,11 @@ export function get_supabase_key(): string {
     return key;
 }
 
+export function selfie_public_url(storage_path: string): string {
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+    return `${base}/storage/v1/object/public/wall/${storage_path}`;
+}
+
 interface Database {
     public: {
         Tables: {

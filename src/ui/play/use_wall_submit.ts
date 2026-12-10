@@ -366,9 +366,11 @@ export function useWallSubmit(): WallSubmitApi {
             set_last_error(null);
             let uploaded_path: string | null = null;
             try {
+                let wall_lockdown = lockdown;
                 let wall_frozen = frozen;
                 try {
                     const wall: WallState = await get_wall_state();
+                    wall_lockdown = wall.lockdown;
                     wall_frozen = wall.frozen;
                     set_frozen(wall.frozen);
                     set_lockdown(wall.lockdown);
@@ -403,11 +405,12 @@ export function useWallSubmit(): WallSubmitApi {
                 }
                 uploaded_path = path;
 
+                const status = wall_lockdown ? 'pending' : 'visible';
                 const payload: ContributionInsert = {
                     kind: 'selfie',
                     storage_path: path,
                     ...profile,
-                    status: 'pending',
+                    status,
                 };
 
                 const { id, replaced } = await persist_contribution(
@@ -415,14 +418,31 @@ export function useWallSubmit(): WallSubmitApi {
                     payload,
                 );
 
+                let zone: 'logo' | 'wall' | 'sky' | null = null;
+                if (status === 'visible') {
+                    try {
+                        const counted = await get_supabase()
+                            .from('contributions')
+                            .select('id', { count: 'exact', head: true })
+                            .eq('status', 'visible');
+                        if (!counted.error) {
+                            zone = region_of(
+                                Math.max(0, (counted.count ?? 1) - 1),
+                            );
+                        }
+                    } catch {
+                        zone = null;
+                    }
+                }
+
                 selfie_draft = null;
                 last_submit_at_ref.current = Date.now();
                 return {
                     ok: true,
                     id,
                     replaced,
-                    pending: true,
-                    zone: null,
+                    pending: status === 'pending',
+                    zone,
                 };
             } catch (err) {
                 if (uploaded_path !== null) {
@@ -444,7 +464,7 @@ export function useWallSubmit(): WallSubmitApi {
                 set_submitting(false);
             }
         },
-        [auth_state, auth_uid, frozen],
+        [auth_state, auth_uid, frozen, lockdown],
     );
 
     const remove_own = useCallback(
@@ -550,11 +570,12 @@ const retry_selfie_draft = async (
             return;
         }
         uploaded_path = path;
+        const status = wall.lockdown ? 'pending' : 'visible';
         const payload: ContributionInsert = {
             kind: 'selfie',
             storage_path: path,
             ...draft.profile,
-            status: 'pending',
+            status,
         };
         await persist_contribution(auth_uid, payload);
     } catch {

@@ -6,6 +6,7 @@ import type { ContributionV1 } from '@/lib/wall/types';
 import { layout_slot, id_hash } from '@/lib/wall/layout';
 import type { RegionId, Slot } from '@/lib/wall/layout';
 import { STROKE_WIDTHS, DRAW_IN_ANIM_MS, SPOTLIGHT_DECAY_MS } from '@/lib/wall/constants';
+import { selfie_public_url } from '@/lib/net/supabase';
 
 interface WallCanvasProps {
     contributions: ContributionV1[];
@@ -206,6 +207,7 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
             if (!record || !record.loaded) {
                 if (c.storage_path && !record) {
                     const img = new Image();
+                    img.crossOrigin = 'anonymous';
                     const created: ImageRecord = { img, loaded: false };
                     images_ref.current.set(c.id, created);
                     img.onload = () => {
@@ -217,8 +219,7 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                         }
                         bake_ref.current = true;
                     };
-                    const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
-                    img.src = `${base}/storage/v1/object/public/wall/${c.storage_path}`;
+                    img.src = selfie_public_url(c.storage_path);
                 }
                 round_path(target, -half, -half, size, size, radius);
                 target.fillStyle = PLACEHOLDER_FILL;
