@@ -15,7 +15,6 @@ export const STROKE_WIDTHS: readonly number[] = [4, 9, 16];
 export const MAX_STROKES = 20;
 export const MAX_POINTS_PER_STROKE = 200;
 export const MAX_PAYLOAD_BYTES = 8192;
-export const MAX_NAME_CHARS = 16;
 export const MAX_LINKEDIN_CHARS = 120;
 export const MAX_X_HANDLE_CHARS = 32;
 export const SIMPLIFY_TOLERANCE_PX = 2;
