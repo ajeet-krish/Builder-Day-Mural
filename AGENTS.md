@@ -67,8 +67,8 @@ A collaborative Toronto art wall for Supabase Builder Day. Attendees scan a QR c
 | --- | --- | --- |
 | Core Setup | Clean initialization, schema, layout engine, sync, UI, and 112 tests | Complete |
 | Infra & Deploy | Supabase project provisioning, bring-up SQL, and Vercel production deploy | Complete |
-| Design System | Unified Apple liquid glass tokens, button family, motion, and typography | Planned |
-| Polish & Smoke | Approved UX/perf improvements and end-to-end demo verification | Planned |
+| Design System | Unified Apple liquid glass tokens, button family, motion, and typography | Complete |
+| Polish & Smoke | Approved UX/perf improvements and end-to-end demo verification | Complete |
 
 ## Deep Docs
 
