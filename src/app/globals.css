@@ -13,7 +13,7 @@
 }
 
 :root {
-  --font-display-family: var(--font-display, "Plus Jakarta Sans"), system-ui, sans-serif;
+  --font-display-family: "Plus Jakarta Sans Variable", system-ui, sans-serif;
 }
 
 @layer utilities {
