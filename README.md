@@ -6,7 +6,6 @@ Do you ever look back on your high school yearbook? Get nostalgic reading the ol
 
 Make your mark on the city, connect through art.
 
-(Timelapse Video)
 (Public wall screenshot)
 
 Live: https://builder-day-mural.vercel.app
