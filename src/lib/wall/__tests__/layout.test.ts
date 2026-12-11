@@ -163,8 +163,8 @@ describe('id_hash', () => {
 });
 
 describe('layout constants', () => {
-    it('pins TOTAL_SLOTS at 280 with WALL_SLOT_CAPACITY as the legacy alias', () => {
-        expect(TOTAL_SLOTS).toBe(280);
+    it('pins TOTAL_SLOTS at 50 with WALL_SLOT_CAPACITY as the legacy alias', () => {
+        expect(TOTAL_SLOTS).toBe(50);
         expect(WALL_SLOT_CAPACITY).toBe(TOTAL_SLOTS);
     });
 
@@ -184,42 +184,42 @@ describe('region_of', () => {
 
     it('pins the literal edge indexes 0, 9, and the wrap at 10', () => {
         expect(region_of(0)).toBe('logo');
-        expect(region_of(9)).toBe('wall');
+        expect(region_of(9)).toBe('sky');
         expect(region_of(10)).toBe('logo');
         expect(region_of(10)).toBe(region_of(0));
     });
 
-    it('keeps the 4 logo / 4 wall / 2 sky balance in every decade of the mural', () => {
+    it('keeps the 6 logo / 2 wall / 2 sky balance in every decade of the mural', () => {
         for (let start = 0; start < TOTAL_SLOTS; start += 10) {
             const counts: Record<RegionId, number> = { logo: 0, wall: 0, sky: 0 };
             for (let i = start; i < start + 10; i++) {
                 counts[region_of(i)] += 1;
             }
-            expect(counts).toEqual({ logo: 4, wall: 4, sky: 2 });
+            expect(counts).toEqual({ logo: 6, wall: 2, sky: 2 });
         }
     });
 
-    it('wraps a large index modulo the cycle length (1003 lands on sky)', () => {
-        expect(1003 % 10).toBe(3);
-        expect(region_of(1003)).toBe(REGION_CYCLE[3]);
-        expect(region_of(1003)).toBe('sky');
+    it('wraps a large index modulo the cycle length (1004 lands on sky)', () => {
+        expect(1004 % 10).toBe(4);
+        expect(region_of(1004)).toBe(REGION_CYCLE[4]);
+        expect(region_of(1004)).toBe('sky');
         expect(region_of(1000)).toBe(region_of(0));
     });
 
     it('normalizes negative indexes with a positive modulo', () => {
         expect(region_of(-1)).toBe(REGION_CYCLE[9]);
-        expect(region_of(-1)).toBe('wall');
+        expect(region_of(-1)).toBe('sky');
         expect(region_of(-10)).toBe(REGION_CYCLE[0]);
         expect(region_of(-10)).toBe('logo');
     });
 
-    it('projects to 112/112/56 over a full 280-slot mural (cycle arithmetic)', () => {
-        expect(tally_zones(TOTAL_SLOTS)).toEqual({ logo: 112, wall: 112, sky: 56 });
+    it('projects to 30/10/10 over a full 50-slot mural (cycle arithmetic)', () => {
+        expect(tally_zones(TOTAL_SLOTS)).toEqual({ logo: 30, wall: 10, sky: 10 });
     });
 });
 
 describe('region capacity consistency', () => {
-    it('assigns exactly REGION_CAPACITIES slots per zone over 0..279', () => {
+    it('assigns exactly REGION_CAPACITIES slots per zone over 0..49', () => {
         expect(tally_zones(TOTAL_SLOTS)).toEqual({
             logo: REGION_CAPACITIES.logo,
             wall: REGION_CAPACITIES.wall,
@@ -229,8 +229,8 @@ describe('region capacity consistency', () => {
 
     it('never double-stacks two in-capacity indexes on one base point', () => {
         const h = id_hash('stack-check');
-        expect(layout_slot(275, h)).not.toEqual(layout_slot(0, h));
-        expect(layout_slot(276, h)).not.toEqual(layout_slot(1, h));
+        expect(layout_slot(48, h)).not.toEqual(layout_slot(0, h));
+        expect(layout_slot(47, h)).not.toEqual(layout_slot(2, h));
     });
 });
 

@@ -21,9 +21,9 @@ export const SIMPLIFY_TOLERANCE_PX = 2;
 export const RATE_LIMIT_MS = 5000;
 
 export type RegionId = 'logo' | 'wall' | 'sky';
-export const REGION_CAPACITIES = { logo: 112, wall: 112, sky: 56 } as const;
-export const TOTAL_SLOTS = 280;
-export const REGION_CYCLE: readonly RegionId[] = ['logo','wall','logo','sky','wall','logo','wall','logo','sky','wall'];
+export const REGION_CAPACITIES = { logo: 30, wall: 10, sky: 10 } as const;
+export const TOTAL_SLOTS = 50;
+export const REGION_CYCLE: readonly RegionId[] = ['logo','logo','wall','logo','sky','logo','logo','wall','logo','sky'];
 
 export const WALL_SLOT_CAPACITY = TOTAL_SLOTS;
 
