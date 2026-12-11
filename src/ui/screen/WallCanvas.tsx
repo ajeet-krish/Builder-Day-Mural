@@ -28,11 +28,54 @@ const SPRAY_WHITE = '#F5F5F5';
 const HOVER_REACH_PX = 4;
 const SPOTLIGHT_HALO_MAX = 0.35;
 
-interface Tile {
+const BOLT_SLOTS: ReadonlyArray<readonly [number, number]> = [
+    [0.495, 0.185],
+    [0.468, 0.245],
+    [0.492, 0.265],
+    [0.440, 0.305],
+    [0.475, 0.320],
+    [0.412, 0.375],
+    [0.452, 0.382],
+    [0.492, 0.382],
+    [0.508, 0.328],
+    [0.548, 0.328],
+    [0.588, 0.335],
+    [0.525, 0.390],
+    [0.562, 0.405],
+    [0.508, 0.445],
+    [0.535, 0.465],
+    [0.505, 0.525],
+];
+
+const SKY_WHITE_SLOTS: ReadonlyArray<readonly [number, number]> = [
+    [0.34, 0.13],
+    [0.21, 0.16],
+    [0.35, 0.27],
+    [0.62, 0.14],
+    [0.76, 0.11],
+    [0.66, 0.25],
+    [0.43, 0.10],
+    [0.56, 0.09],
+    [0.28, 0.11],
+    [0.69, 0.09],
+];
+
+const SELFIE_SLOTS: ReadonlyArray<readonly [number, number]> = [
+    [0.26, 0.27],
+    [0.64, 0.42],
+    [0.22, 0.34],
+    [0.64, 0.19],
+    [0.33, 0.19],
+    [0.59, 0.11],
+];
+
+interface PlacedTile {
     cx: number;
     cy: number;
     rot: number;
     size: number;
+    color: string;
+    in_bolt: boolean;
 }
 
 interface ImageRecord {
@@ -46,7 +89,7 @@ function zone_spray(zone: RegionId, hv: number): string {
     return hv % 100 < green_share ? GREEN : SPRAY_WHITE;
 }
 
-function tile_of(slot: Slot, w: number, h: number): Tile {
+function tile_of(slot: Slot, w: number, h: number): { cx: number; cy: number; rot: number; size: number } {
     const nominal = TILE_BASE_PX * slot.scale;
     const size = Math.min(TILE_MAX_PX, Math.max(TILE_MIN_PX, nominal));
     return {
@@ -55,6 +98,80 @@ function tile_of(slot: Slot, w: number, h: number): Tile {
         rot: slot.rot,
         size,
     };
+}
+
+function compute_placements(
+    list: ContributionV1[],
+    w: number,
+    h: number,
+): Map<string, PlacedTile> {
+    const map = new Map<string, PlacedTile>();
+    let bolt_idx = 0;
+    let sky_idx = 0;
+    let selfie_idx = 0;
+
+    for (let i = 0; i < list.length; i += 1) {
+        const c = list[i];
+        if (!c) continue;
+        const hv = id_hash(c.id);
+        const slot = layout_slot(i, hv);
+
+        if (c.kind === 'selfie') {
+            if (selfie_idx < SELFIE_SLOTS.length) {
+                const [nx, ny] = SELFIE_SLOTS[selfie_idx];
+                selfie_idx += 1;
+                map.set(c.id, {
+                    cx: nx * w,
+                    cy: ny * h,
+                    rot: slot.rot * 0.4,
+                    size: 112 * slot.scale,
+                    color: GREEN,
+                    in_bolt: false,
+                });
+                continue;
+            }
+            const fallback = tile_of(slot, w, h);
+            map.set(c.id, { ...fallback, color: GREEN, in_bolt: false });
+            continue;
+        }
+
+        if (bolt_idx < BOLT_SLOTS.length) {
+            const [nx, ny] = BOLT_SLOTS[bolt_idx];
+            bolt_idx += 1;
+            map.set(c.id, {
+                cx: nx * w,
+                cy: ny * h,
+                rot: slot.rot * 0.35,
+                size: 92 * slot.scale,
+                color: GREEN,
+                in_bolt: true,
+            });
+            continue;
+        }
+
+        if (sky_idx < SKY_WHITE_SLOTS.length) {
+            const [nx, ny] = SKY_WHITE_SLOTS[sky_idx];
+            sky_idx += 1;
+            map.set(c.id, {
+                cx: nx * w,
+                cy: ny * h,
+                rot: slot.rot * 0.6,
+                size: 96 * slot.scale,
+                color: SPRAY_WHITE,
+                in_bolt: false,
+            });
+            continue;
+        }
+
+        const fallback = tile_of(slot, w, h);
+        map.set(c.id, {
+            ...fallback,
+            color: zone_spray(slot.zone, hv),
+            in_bolt: false,
+        });
+    }
+
+    return map;
 }
 
 function round_path(
@@ -133,6 +250,7 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
     const images_ref = useRef(new Map<string, ImageRecord>());
     const backdrop_ref = useRef<ImageRecord | null>(null);
     const index_ref = useRef(new Map<string, number>());
+    const placements_ref = useRef(new Map<string, PlacedTile>());
     const spotlight_change_ref = useRef(0);
     const hover_pending_ref = useRef<{ x: number; y: number } | 'leave' | null>(null);
     const hover_last_ref = useRef<{ id: string | null; x: number; y: number } | null>(null);
@@ -266,19 +384,26 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                 off_ctx.fillRect(0, 0, w, h);
             }
             const index = new Map<string, number>();
+            const placements = compute_placements(list, w, h);
+            placements_ref.current = placements;
+
             for (let i = 0; i < list.length; i++) {
                 const c = list[i];
                 if (!c) continue;
                 index.set(c.id, i);
                 if (pending_ref.current.has(c.id)) continue;
-                const hv = id_hash(c.id);
-                const slot = layout_slot(i, hv);
-                const color = zone_spray(slot.zone, hv);
-                const tile = tile_of(slot, w, h);
+                const tile = placements.get(c.id);
+                if (!tile) continue;
                 off_ctx.save();
                 off_ctx.translate(tile.cx, tile.cy);
                 off_ctx.rotate((tile.rot * Math.PI) / 180);
-                draw_content(off_ctx, c, tile.size, color);
+                if (tile.in_bolt) {
+                    off_ctx.shadowColor = `rgba(${GREEN_RGB}, 0.55)`;
+                    off_ctx.shadowBlur = 14;
+                }
+                draw_content(off_ctx, c, tile.size, tile.color);
+                off_ctx.shadowBlur = 0;
+                off_ctx.shadowColor = 'transparent';
                 off_ctx.restore();
             }
             index_ref.current = index;
@@ -296,14 +421,12 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                 props_ref.current.on_hover(null, 0, 0);
                 return;
             }
-            const { w, h } = size_ref.current;
             let hit: ContributionV1 | null = null;
             for (let i = list.length - 1; i >= 0; i--) {
                 const c = list[i];
                 if (!c) continue;
-                const hv = id_hash(c.id);
-                const slot = layout_slot(i, hv);
-                const tile = tile_of(slot, w, h);
+                const tile = placements_ref.current.get(c.id);
+                if (!tile) continue;
                 const dx = pending.x - tile.cx;
                 const dy = pending.y - tile.cy;
                 const angle = (-tile.rot * Math.PI) / 180;
@@ -369,13 +492,11 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                 if (i === undefined) continue;
                 const c = list[i];
                 if (!c) continue;
+                const tile = placements_ref.current.get(c.id);
+                if (!tile) continue;
                 const ratio = (now - start) / DRAW_IN_ANIM_MS;
                 if (ratio >= 1) continue;
                 const progress = ease_out_cubic(ratio);
-                const hv = id_hash(c.id);
-                const slot = layout_slot(i, hv);
-                const color = zone_spray(slot.zone, hv);
-                const tile = tile_of(slot, w, h);
                 ctx.save();
                 ctx.translate(tile.cx, tile.cy);
                 ctx.rotate((tile.rot * Math.PI) / 180);
@@ -396,7 +517,7 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                 ctx.fill();
                 ctx.shadowBlur = 0;
                 ctx.shadowColor = 'transparent';
-                draw_content(ctx, c, tile.size, color);
+                draw_content(ctx, c, tile.size, tile.color);
                 ctx.restore();
             }
 
@@ -406,47 +527,47 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                 if (i !== undefined) {
                     const c = list[i];
                     if (c) {
-                        const hv = id_hash(c.id);
-                        const slot = layout_slot(i, hv);
-                        const tile = tile_of(slot, w, h);
-                        if (!reduced_ref.current) {
-                            const remaining =
-                                1 - (now - spotlight_change_ref.current) / SPOTLIGHT_DECAY_MS;
-                            if (remaining > 0) {
-                                const radius = tile.size * 1.9;
-                                const halo = ctx.createRadialGradient(
-                                    tile.cx,
-                                    tile.cy,
-                                    tile.size * 0.35,
-                                    tile.cx,
-                                    tile.cy,
-                                    radius,
-                                );
-                                const alpha = (SPOTLIGHT_HALO_MAX * remaining).toFixed(3);
-                                halo.addColorStop(0, `rgba(${GREEN_RGB}, ${alpha})`);
-                                halo.addColorStop(1, `rgba(${GREEN_RGB}, 0)`);
-                                ctx.fillStyle = halo;
-                                ctx.beginPath();
-                                ctx.arc(tile.cx, tile.cy, radius, 0, Math.PI * 2);
-                                ctx.fill();
+                        const tile = placements_ref.current.get(c.id);
+                        if (tile) {
+                            if (!reduced_ref.current) {
+                                const remaining =
+                                    1 - (now - spotlight_change_ref.current) / SPOTLIGHT_DECAY_MS;
+                                if (remaining > 0) {
+                                    const radius = tile.size * 1.9;
+                                    const halo = ctx.createRadialGradient(
+                                        tile.cx,
+                                        tile.cy,
+                                        tile.size * 0.35,
+                                        tile.cx,
+                                        tile.cy,
+                                        radius,
+                                    );
+                                    const alpha = (SPOTLIGHT_HALO_MAX * remaining).toFixed(3);
+                                    halo.addColorStop(0, `rgba(${GREEN_RGB}, ${alpha})`);
+                                    halo.addColorStop(1, `rgba(${GREEN_RGB}, 0)`);
+                                    ctx.fillStyle = halo;
+                                    ctx.beginPath();
+                                    ctx.arc(tile.cx, tile.cy, radius, 0, Math.PI * 2);
+                                    ctx.fill();
+                                }
                             }
+                            ctx.save();
+                            ctx.translate(tile.cx, tile.cy);
+                            ctx.rotate((tile.rot * Math.PI) / 180);
+                            const pad = 3;
+                            round_path(
+                                ctx,
+                                -tile.size / 2 - pad,
+                                -tile.size / 2 - pad,
+                                tile.size + pad * 2,
+                                tile.size + pad * 2,
+                                Math.max(6, tile.size * 0.16),
+                            );
+                            ctx.strokeStyle = GREEN;
+                            ctx.lineWidth = 2;
+                            ctx.stroke();
+                            ctx.restore();
                         }
-                        ctx.save();
-                        ctx.translate(tile.cx, tile.cy);
-                        ctx.rotate((tile.rot * Math.PI) / 180);
-                        const pad = 3;
-                        round_path(
-                            ctx,
-                            -tile.size / 2 - pad,
-                            -tile.size / 2 - pad,
-                            tile.size + pad * 2,
-                            tile.size + pad * 2,
-                            Math.max(6, tile.size * 0.16),
-                        );
-                        ctx.strokeStyle = GREEN;
-                        ctx.lineWidth = 2;
-                        ctx.stroke();
-                        ctx.restore();
                     }
                 }
             }
