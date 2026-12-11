@@ -6,7 +6,7 @@ Do you ever look back on your high school yearbook? Get nostalgic reading the ol
 
 Make your mark on the city, connect through art.
 
-(Public wall screenshot)
+![Builder Day Mural final wall, signatures filling the Supabase bolt over the graffiti backdrop](final-mural.jpeg)
 
 Live: https://builder-day-mural.vercel.app
 
