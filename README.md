@@ -54,7 +54,7 @@ Color follows the same rule: the phone stores one chalk ink, and the wall resolv
 
 ### Feature breakdown
 
-- **Public wall** (`/` and `/screen`): two-layer canvas (baked + animated overlay) rendering 400+ tiles at 60fps, draw-in animation, spotlight on new pieces, `# artists` counter, JUST ADDED ticker, connection chip, empty state, freeze reveal card, collapsible QR dock.
+- **Public wall** (`/` and `/screen`): two-layer canvas (baked + animated overlay) rendering 400+ tiles at 60fps, draw-in animation, spotlight on new pieces, connection chip, empty state, freeze reveal card, collapsible QR dock.
 - **Three zones**: 280 deterministic slots (bolt 112, skyline 112, sky 56) filled in interleaved order so all zones grow together. Overflow walks border rings. Positions are pure functions of index and id hash.
 - **Timelapse replay**: host button or `R` key rewinds to zero and repaints the day in ~18 seconds.
 - **Phone** (`/play`): draw and selfie modes (WebP/JPEG compression with 300 KB budget for high-resolution mobile photos), profile fields with prefilled `linkedin.com/in/` and `@` prefixes, zone badge on the done view, share button, offline draft queue (a failed submit survives reloads and retries on reconnect).

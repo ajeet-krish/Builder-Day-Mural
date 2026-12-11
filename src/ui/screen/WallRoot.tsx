@@ -221,18 +221,6 @@ export function WallRoot(): JSX.Element {
     return identities.size;
   }, [contributions]);
 
-  const ticker = useMemo(
-    () =>
-      contributions
-        .slice(-3)
-        .reverse()
-        .map((c) => c.name)
-        .filter((n): n is string => Boolean(n)),
-    [contributions],
-  );
-
-  const newest = count > 0 ? contributions[count - 1] : null;
-
   const card_c = selected ?? hover?.c ?? null;
   const card_anchor = selected !== null ? selected_anchor : hover;
   const card_width = selected !== null ? EXPANDED_CARD_WIDTH : HOVER_CARD_WIDTH;
@@ -328,44 +316,6 @@ export function WallRoot(): JSX.Element {
             </h1>
           </div>
         </section>
-
-        <section
-          aria-label="Wall statistics"
-          aria-hidden="true"
-          className="liquid-glass-wall absolute right-12 top-12 rounded-full px-7 py-3"
-        >
-          <span className="font-mono-tabular text-[28px] font-semibold leading-none text-white">
-            {count} artists
-          </span>
-        </section>
-
-        {ticker.length > 0 && (
-          <section
-            aria-label={`Recent builders, latest from ${newest?.name ?? 'anonymous'}`}
-            aria-hidden="true"
-            className="liquid-glass-wall absolute right-12 top-36 rounded-3xl px-6 py-4"
-          >
-            <div className="font-mono-tabular text-[11px] font-semibold tracking-[0.14em] text-[#3ECF8E]">
-              JUST ADDED
-            </div>
-            <ul className="mt-2 space-y-1">
-              <AnimatePresence initial={false}>
-                {ticker.map((name, index) => (
-                  <motion.li
-                    key={`${name}-${index}`}
-                    initial={reduced ? { opacity: 1 } : { opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={reduced ? { opacity: 0 } : { opacity: 0, y: 4 }}
-                    transition={{ type: 'spring', stiffness: 440, damping: 28 }}
-                    className="font-body text-[15px] text-white/85"
-                  >
-                    {name}
-                  </motion.li>
-                ))}
-              </AnimatePresence>
-            </ul>
-          </section>
-        )}
 
         <div className="liquid-glass-wall absolute bottom-12 left-12 flex items-center gap-2 rounded-full px-4 py-2">
           <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dot_class}`} />

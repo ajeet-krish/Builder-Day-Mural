@@ -39,7 +39,7 @@ Dark-only Apple liquid glass interface over a dark Toronto graffiti backdrop, an
 - **Single Button Family (`LiquidButton`)**: `primary`, `secondary`, `danger`, `warning` variants across `sm` (`h-9 px-4`), `md` (`h-12 px-6`), `lg` (`h-[52px] px-7`), and `orb` (`h-11 w-11 p-0`) sizes.
 - **Spring Physics**: `{ type: "spring", stiffness: 440, damping: 24 }`, `whileHover: { scale: 1.035 }` on fine pointers, `whileTap: { scale: 0.94 }`.
 - **Segmented Toggle**: `.liquid-nav-indicator` sliding pill via `motion` `layoutId` for `Draw` and `Selfie` modes.
-- **View Transitions**: `AnimatePresence mode="wait"` spring transitions between `draw`, `form`, and `done` views on `/play`, and animated `JUST ADDED` ticker entries on `/screen`.
+- **View Transitions**: `AnimatePresence mode="wait"` spring transitions between `draw`, `form`, and `done` views on `/play`.
 - **Wall Canvas**: `1200 ms` draw-in (`ease_out_cubic`), `5000 ms` decaying spotlight halo.
 - **Reduced Motion**: `prefers-reduced-motion: reduce` disables scale springs, cursor glow, and canvas draw-in animations.
 
