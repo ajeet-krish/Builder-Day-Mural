@@ -26,7 +26,7 @@ A collaborative Toronto art wall for Supabase Builder Day. Attendees scan a QR c
 - `npm run dev`: dev server with hot reload
 - `npm run lint`: ESLint with `core-web-vitals` and TypeScript rules
 - `npm run start`: serve the production build
-- `npm test`: Vitest run (4 files, 112 tests)
+- `npm test`: Vitest run (4 files, 113 tests)
 - `npm run seed`: cold-start seeder (60 placeholder doodles, idempotent)
 
 ## Conventions
@@ -57,7 +57,8 @@ A collaborative Toronto art wall for Supabase Builder Day. Attendees scan a QR c
 - `supabase/bringup_all.sql`: one-shot project bring-up script
 - `supabase/migrations/0005_wall_contributions.sql`: `contributions`, `wall_state`, storage, RLS, realtime
 - `supabase/migrations/0006_wall_replay.sql`: `replay_started_at` column and `wall_state` realtime
-- `public/mural-base.jpg`: rendered base art (static 16:9 frame)
+- `public/mural-base.jpg`: rendered base art (static 16:9 frame), copied from the nologo source
+- `toronto-graffiti-nologo.jpeg`: source art for the base backdrop, graffiti everywhere with the bolt area left as empty brick for signatures
 - `toronto-graffiti-final2.jpeg`: strict final target reference image (verification only, never rendered)
 - `docs/`: runbook, architecture, decisions, reviews, tests
 
@@ -69,6 +70,7 @@ A collaborative Toronto art wall for Supabase Builder Day. Attendees scan a QR c
 | Infra & Deploy | Supabase project provisioning, bring-up SQL, and Vercel production deploy | Complete |
 | Design System | Unified Apple liquid glass tokens, button family, motion, and typography | Complete |
 | Polish & Smoke | Approved UX/perf improvements and end-to-end demo verification | Complete |
+| Backdrop Swap | Graffiti backdrop replaces sparse base art, signatures fill the empty bolt area | Complete |
 
 ## Deep Docs
 

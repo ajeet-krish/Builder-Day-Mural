@@ -23,3 +23,7 @@ Both `stroke` and `selfie` contributions live in `public.contributions`, guarded
 ## D6: Liquid Glass Dark-Only Design Lock
 
 `DESIGN.md` locks a dark-only palette (`#0B0F1A` canvas, `#3ECF8E` Supabase green accent) with Apple liquid glass surfaces (`.liquid-glass`, `.liquid-glow`, `.liquid-press`), `Plus Jakarta Sans Variable` for display headlines, and system monospace for data.
+
+## D7: Graffiti Backdrop With Signatures Forming the Bolt
+
+`public/mural-base.jpg` now copies `toronto-graffiti-nologo.jpeg` (2720x1530): the full graffiti scene with the Supabase bolt area left as empty brick. The `logo` zone slots from D1 already fall inside `BOLT_VERTICES` at `LOGO_BOX` (x `0.39` to `0.61`, y `0.15` to `0.57`), which matches that empty center, so the crowd's 80% green signature strokes paint the bolt into the gap while the backdrop covers every other empty space. `toronto-graffiti-final2.jpeg` remains the convergence target, since it equals the new backdrop plus the completed bolt.
