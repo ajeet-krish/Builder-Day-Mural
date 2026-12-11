@@ -10,7 +10,7 @@ Dark-only Apple liquid glass interface over a dark Toronto graffiti backdrop, an
 | `--color-surface-elevated` | `#121521` | Elevated table header and dark container fallback |
 | `--color-text-primary` | `#f2f5ff` | Primary foreground text |
 | `--color-text-muted` | `rgba(242, 245, 255, 0.68)` | Secondary labels and helper text |
-| `--color-accent` | `#3ecf8e` | Primary CTA, live dot, spotlight halo, logo zone spray |
+| `--color-accent` | `#3ecf8e` | Primary CTA, live dot, logo zone spray |
 | `--color-accent-hover` | `#45d89b` | Primary button hover |
 | `--color-accent-press` | `#35b87c` | Primary button active |
 | `--color-ink-dark` | `#0d0d0d` | Dark text on green fills, wall canvas backdrop |
@@ -40,7 +40,7 @@ Dark-only Apple liquid glass interface over a dark Toronto graffiti backdrop, an
 - **Spring Physics**: `{ type: "spring", stiffness: 440, damping: 24 }`, `whileHover: { scale: 1.035 }` on fine pointers, `whileTap: { scale: 0.94 }`.
 - **Segmented Toggle**: `.liquid-nav-indicator` sliding pill via `motion` `layoutId` for `Draw` and `Selfie` modes.
 - **View Transitions**: `AnimatePresence mode="wait"` spring transitions between `draw`, `form`, and `done` views on `/play`.
-- **Wall Canvas**: `1200 ms` draw-in (`ease_out_cubic`), `5000 ms` decaying spotlight halo.
+- **Wall Canvas**: `1200 ms` draw-in (`ease_out_cubic`).
 - **Reduced Motion**: `prefers-reduced-motion: reduce` disables scale springs, cursor glow, and canvas draw-in animations.
 
 ## Iconography & Focus States

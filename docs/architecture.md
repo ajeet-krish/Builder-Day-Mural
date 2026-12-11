@@ -44,4 +44,4 @@ Supabase Postgres is the single authority:
 `src/ui/screen/WallCanvas.tsx` separates static baking from 60 fps overlays:
 
 - **Baked layer** (`OffscreenCanvas` or fallback canvas): draws `/mural-base.jpg` and all settled tiles. Re-bakes only when `contributions`, canvas dimensions, or newly decoded selfie images change.
-- **Live layer**: blits the baked layer and draws only active `1.2 s` draw-in animations and the `5 s` decaying spotlight halo, keeping per-frame work `O(1)` in tile count.
+- **Live layer**: blits the baked layer and draws only active `1.2 s` draw-in animations, keeping per-frame work `O(1)` in tile count.

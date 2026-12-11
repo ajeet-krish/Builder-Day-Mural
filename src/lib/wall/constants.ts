@@ -40,7 +40,5 @@ export const BOLT_VERTICES: readonly (readonly number[])[] = [
     [0.55,0.00],[0.20,0.50],[0.44,0.50],[0.38,1.00],[0.84,0.46],[0.56,0.46],[0.68,0.00],
 ];
 
-export const SPOTLIGHT_DECAY_MS = 5000;
 export const DRAW_IN_ANIM_MS = 1200;
-export const ATTRACT_IDLE_MS = 15000;
 export const POLL_FALLBACK_MS = 10000;

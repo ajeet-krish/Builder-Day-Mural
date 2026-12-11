@@ -12,7 +12,6 @@ import { create_wall_sync } from '@/lib/host/wall_sync';
 import { get_wall_state } from '@/lib/net/wall_persistence';
 import { selfie_public_url } from '@/lib/net/supabase';
 import type { ContributionV1 } from '@/lib/wall/types';
-import { ATTRACT_IDLE_MS } from '@/lib/wall/constants';
 
 const HOVER_CARD_WIDTH = 240;
 const HOVER_EDGE_MARGIN = 16;
@@ -20,7 +19,6 @@ const HOVER_CARD_HEIGHT = 140;
 const EXPANDED_CARD_WIDTH = 320;
 const EXPANDED_CARD_HEIGHT = 460;
 const WALL_STATE_POLL_MS = 30000;
-const ATTRACT_TICK_MS = 6000;
 const HOVER_GRACE_MS = 180;
 
 function empty_subscribe(): () => void {
@@ -49,7 +47,6 @@ export function WallRoot(): JSX.Element {
   const [contributions, set_contributions] = useState<ContributionV1[]>([]);
   const [connected, set_connected] = useState(false);
   const [frozen, set_frozen] = useState(false);
-  const [spotlight_id, set_spotlight_id] = useState<string | null>(null);
   const [hover, set_hover] = useState<{ c: ContributionV1; x: number; y: number } | null>(null);
   const [selected, set_selected] = useState<ContributionV1 | null>(null);
   const [selected_anchor, set_selected_anchor] = useState<{ x: number; y: number } | null>(null);
@@ -63,9 +60,6 @@ export function WallRoot(): JSX.Element {
     () => '',
   );
 
-  const last_arrived_id = useRef<string | null>(null);
-  const last_arrival_at = useRef<number>(0);
-  const attract_counter = useRef(0);
   const replay_timer = useRef<number | null>(null);
   const replay_snap_timer = useRef<number | null>(null);
   const seen_replay_ref = useRef<string | null>(null);
@@ -107,7 +101,6 @@ export function WallRoot(): JSX.Element {
   }, [start_replay]);
 
   useEffect(() => {
-    last_arrival_at.current = Date.now();
     const sync = create_wall_sync({
       on_contributions: set_contributions,
       on_connection: set_connected,
@@ -185,29 +178,6 @@ export function WallRoot(): JSX.Element {
     img.onload = () => set_backdrop_url('/mural-base.jpg');
     img.src = '/mural-base.jpg';
   }, []);
-
-  useEffect(() => {
-    if (contributions.length === 0) return;
-    const newest = contributions[contributions.length - 1];
-    if (newest.id !== last_arrived_id.current) {
-      last_arrived_id.current = newest.id;
-      last_arrival_at.current = Date.now();
-      set_spotlight_id(newest.id);
-    }
-  }, [contributions]);
-
-  useEffect(() => {
-    const attract = window.setInterval(() => {
-      if (contributions.length === 0) return;
-      if (Date.now() - last_arrival_at.current <= ATTRACT_IDLE_MS) return;
-      const strokes = contributions.filter((c) => c.kind === 'stroke');
-      const pool = strokes.length > 0 ? strokes : contributions;
-      const pick = pool[attract_counter.current % pool.length];
-      attract_counter.current += 1;
-      set_spotlight_id(pick.id);
-    }, ATTRACT_TICK_MS);
-    return () => window.clearInterval(attract);
-  }, [contributions]);
 
   const count = contributions.length;
 
@@ -294,7 +264,6 @@ export function WallRoot(): JSX.Element {
         contributions={replay_visible ?? contributions}
         all_contributions={contributions}
         backdrop_url={backdrop_url}
-        spotlight_id={spotlight_id}
         on_hover={handle_canvas_hover}
       />
 

@@ -26,7 +26,7 @@
 
 1. Scan the QR code on `/screen` with a phone to open `/play`.
 2. Draw a mark in `Draw` mode, tap `Put it on the wall`, optionally enter a name/LinkedIn/X handle, and tap `Add to the wall`.
-3. Confirm the new piece appears on `/screen` within 2 seconds with its green spotlight halo and zone badge on `/play`.
+3. Confirm the new piece appears on `/screen` within 2 seconds and its zone badge on `/play`.
 4. Switch to `Selfie` mode on `/play`, capture a photo, check consent, and submit.
 5. Approve the selfie in `/host` (or toggle `lockdown` to queue all submissions) and confirm it appears on `/screen` with green duotone styling.
 6. Press `R` on `/screen` (or tap `REPLAY THE DAY` on `/host`) to watch the timelapse replay snap back to live.

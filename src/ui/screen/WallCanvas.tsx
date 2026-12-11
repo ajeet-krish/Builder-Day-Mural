@@ -5,14 +5,13 @@ import { useEffect, useRef } from 'react';
 import type { ContributionV1 } from '@/lib/wall/types';
 import { layout_slot, id_hash } from '@/lib/wall/layout';
 import type { RegionId, Slot } from '@/lib/wall/layout';
-import { STROKE_WIDTHS, DRAW_IN_ANIM_MS, SPOTLIGHT_DECAY_MS } from '@/lib/wall/constants';
+import { STROKE_WIDTHS, DRAW_IN_ANIM_MS } from '@/lib/wall/constants';
 import { selfie_public_url } from '@/lib/net/supabase';
 
 interface WallCanvasProps {
     contributions: ContributionV1[];
     all_contributions: ContributionV1[];
     backdrop_url: string | null;
-    spotlight_id: string | null;
     on_hover: (c: ContributionV1 | null, x: number, y: number) => void;
 }
 
@@ -26,7 +25,6 @@ const TILE_MIN_PX = 84;
 const TILE_MAX_PX = 160;
 const SPRAY_WHITE = '#F5F5F5';
 const HOVER_REACH_PX = 4;
-const SPOTLIGHT_HALO_MAX = 0.35;
 
 const BOLT_SLOTS: ReadonlyArray<readonly [number, number]> = [
     [0.495, 0.185],
@@ -251,7 +249,6 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
     const backdrop_ref = useRef<ImageRecord | null>(null);
     const index_ref = useRef(new Map<string, number>());
     const placements_ref = useRef(new Map<string, PlacedTile>());
-    const spotlight_change_ref = useRef(0);
     const hover_pending_ref = useRef<{ x: number; y: number } | 'leave' | null>(null);
     const hover_last_ref = useRef<{ id: string | null; x: number; y: number } | null>(null);
     const reduced_ref = useRef(false);
@@ -521,57 +518,6 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
                 ctx.restore();
             }
 
-            const spotlight_id = props_ref.current.spotlight_id;
-            if (spotlight_id) {
-                const i = index_ref.current.get(spotlight_id);
-                if (i !== undefined) {
-                    const c = list[i];
-                    if (c) {
-                        const tile = placements_ref.current.get(c.id);
-                        if (tile) {
-                            if (!reduced_ref.current) {
-                                const remaining =
-                                    1 - (now - spotlight_change_ref.current) / SPOTLIGHT_DECAY_MS;
-                                if (remaining > 0) {
-                                    const radius = tile.size * 1.9;
-                                    const halo = ctx.createRadialGradient(
-                                        tile.cx,
-                                        tile.cy,
-                                        tile.size * 0.35,
-                                        tile.cx,
-                                        tile.cy,
-                                        radius,
-                                    );
-                                    const alpha = (SPOTLIGHT_HALO_MAX * remaining).toFixed(3);
-                                    halo.addColorStop(0, `rgba(${GREEN_RGB}, ${alpha})`);
-                                    halo.addColorStop(1, `rgba(${GREEN_RGB}, 0)`);
-                                    ctx.fillStyle = halo;
-                                    ctx.beginPath();
-                                    ctx.arc(tile.cx, tile.cy, radius, 0, Math.PI * 2);
-                                    ctx.fill();
-                                }
-                            }
-                            ctx.save();
-                            ctx.translate(tile.cx, tile.cy);
-                            ctx.rotate((tile.rot * Math.PI) / 180);
-                            const pad = 3;
-                            round_path(
-                                ctx,
-                                -tile.size / 2 - pad,
-                                -tile.size / 2 - pad,
-                                tile.size + pad * 2,
-                                tile.size + pad * 2,
-                                Math.max(6, tile.size * 0.16),
-                            );
-                            ctx.strokeStyle = GREEN;
-                            ctx.lineWidth = 2;
-                            ctx.stroke();
-                            ctx.restore();
-                        }
-                    }
-                }
-            }
-
             flush_hover();
         };
 
@@ -641,10 +587,6 @@ export function WallCanvas(props: WallCanvasProps): JSX.Element {
         }
         bake_ref.current = true;
     }, [props.contributions, props.all_contributions]);
-
-    useEffect(() => {
-        spotlight_change_ref.current = performance.now();
-    }, [props.spotlight_id]);
 
     useEffect(() => {
         const url = props.backdrop_url;
